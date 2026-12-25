@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pembukuan Eby PlayStation</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --wa: #25D366;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 480px;
+      margin-inline: auto;
+    }
+    h1 { font-size: 1.3rem; margin: 0 0 4px; text-align: center; }
+    .subtitle { text-align: center; color: var(--muted); font-size: 0.85rem; margin-bottom: 16px; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      background: #334155;
+      color: var(--text);
+    }
+    .tab-btn.active-masuk { background: var(--green); color: #052e16; }
+    .tab-btn.active-keluar { background: var(--red); color: #fff; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    .quick-cats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #334155;
+      color: var(--text);
+      font-size: 0.78rem;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-submit {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--blue);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .btn-rekap {
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: #334155;
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-wa {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--wa);
+      color: #052e16;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .rekap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .stat {
+      background: #0f172a;
+      padding: 10px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .stat small { color: var(--muted); font-size: 0.75rem; display: block; }
+    .stat strong { font-size: 1rem; }
+    .saldo-box {
+      grid-column: span 2;
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+      border: 1px solid #334155;
+    }
+    #statusMsg { text-align: center; font-size: 0.85rem; margin-top: 10px; min-height: 20px; }
+  </style>
+</head>
+<body>
+
+  <h1>🎮 Eby PlayStation</h1>
+  <div class="subtitle">Pembukuan Cepat → Google Sheets & WhatsApp</div>
+
+  <!-- FORM INPUT -->
+  <div class="card">
+    <div class="tabs">
+      <button type="button" id="btnMasuk" class="tab-btn active-masuk" onclick="setJenis('MASUK')">🟢 MASUK</button>
+      <button type="button" id="btnKeluar" class="tab-btn" onclick="setJenis('KELUAR')">🔴 KELUAR</button>
+    </div>
+
+    <label>Kategori / Unit</label>
+    <input type="text" id="kategori" placeholder="Contoh: PS4, PLAYBOX, LISTRIK" value="PS4" />
+    <div class="quick-cats" id="quickCats"></div>
+
+    <label>Keterangan (durasi / catatan)</label>
+    <input type="text" id="keterangan" placeholder="Contoh: 3 Jam / Token listrik" />
+
+    <label>Nominal (Rp)</label>
+    <input type="number" id="nominal" placeholder="Contoh: 21000" inputmode="numeric" />
+
+    <label>Dicatat oleh</label>
+    <input type="text" id="penginput" placeholder="Nama Anda / Karyawan" />
+
+    <button class="btn-submit" id="btnSimpan" onclick="simpanData()">💾 Simpan ke Google Sheets</button>
+    <div id="statusMsg"></div>
+  </div>
+
+  <!-- REKAP & KIRIM WA -->
+  <div class="card">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button class="btn-rekap" onclick="muatRekap('HARI')">📊 Rekap Hari Ini</button>
+      <button class="btn-rekap" onclick="muatRekap('BULAN')">📅 Rekap Bulan Ini</button>
+    </div>
+
+    <div class="rekap-grid" id="rekapArea" style="display:none;">
+      <div class="stat">
+        <small>🟢 Pemasukan</small>
+        <strong id="rMasuk" style="color:var(--green)">Rp0</strong>
+      </div>
+      <div class="stat">
+        <small>🔴 Pengeluaran</small>
+        <strong id="rKeluar" style="color:var(--red)">Rp0</strong>
+      </div>
+      <div class="saldo-box">
+        <small id="rJudul" style="color:var(--muted)">Sisa Saldo</small>
+        <strong id="rSaldo" style="font-size:1.25rem;">Rp0</strong>
+      </div>
+    </div>
+
+    <button class="btn-wa" id="btnWA" style="display:none;" onclick="kirimKeWA()">
+      📲 Kirim Laporan ke WA Owner
+    </button>
+  </div>
+
+  <script>
+    // ====== KONFIGURASI ======
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwvIFykISv7j1AW8rd6VmYHTJIGdFSHg6zgc6VZ-AlaBtIHCW1quKp12ubBD8DJp56Nvw/exec';
+    const WA_OWNER = '6281336559225'; // 081336559225
+    // =========================
+
+    let jenisAktif = 'MASUK';
+    let lastRekapText = '';
+
+    const catsMasuk = ['PS3', 'PS4', 'PS4 HEN', 'PLAYBOX', 'SNACK'];
+    const catsKeluar = ['LISTRIK', 'SERVICE', 'MAKAN/MINUM', 'BELI ALAT', 'GAJI'];
+
+    // Ingat nama penginput terakhir di HP
+    const savedName = localStorage.getItem('eby_penginput');
+    if (savedName) document.getElementById('penginput').value = savedName;
+
+    function renderQuickCats() {
+      const list = jenisAktif === 'MASUK' ? catsMasuk : catsKeluar;
+      const box = document.getElementById('quickCats');
+      box.innerHTML = '';
+      list.forEach(item => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip';
+        b.textContent = item;
+        b.onclick = () => document.getElementById('kategori').value = item;
+        box.appendChild(b);
+      });
+    }
+
+    function setJenis(j) {
+      jenisAktif = j;
+      document.getElementById('btnMasuk').className = j === 'MASUK' ? 'tab-btn active-masuk' : 'tab-btn';
+      document.getElementById('btnKeluar').className = j === 'KELUAR' ? 'tab-btn active-keluar' : 'tab-btn';
+      document.getElementById('kategori').value = j === 'MASUK' ? 'PS4' : 'LISTRIK';
+      renderQuickCats();
+    }
+
+    function rupiah(n) {
+      return 'Rp' + Number(n || 0).toLocaleString('id-ID');
+    }
+
+    async function simpanData() {
+      const kategori = document.getElementById('kategori').value.trim();
+      const keterangan = document.getElementById('keterangan').value.trim();
+      const nominal = Number(document.getElementById('nominal').value);
+      const penginput = document.getElementById('penginput').value.trim() || 'Admin';
+      const statusEl = document.getElementById('statusMsg');
+      const btn = document.getElementById('btnSimpan');
+
+      if (!SCRIPT_URL.startsWith('http')) {
+        statusEl.textContent = '⚠️ Isi dulu SCRIPT_URL dengan link /exec Apps Script Anda.';
+        return;
+      }
+      if (!kategori || isNaN(nominal) || nominal <= 0) {
+        statusEl.textContent = '⚠️ Kategori dan Nominal wajib diisi dengan benar.';
+        return;
+      }
+
+      localStorage.setItem('eby_penginput', penginput);
+      btn.disabled = true;
+      btn.textContent = '⏳ Menyimpan...';
+      statusEl.textContent = '';
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors', // agar tidak kena blokir CORS di browser HP
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jenis: jenisAktif, kategori, keterangan, nominal, penginput })
+        });
+
+        statusEl.style.color = '#10b981';
+        statusEl.textContent = `✅ Tercatat: ${jenisAktif} ${kategori} ${rupiah(nominal)}`;
+        document.getElementById('keterangan').value = '';
+        document.getElementById('nominal').value = '';
+      } catch (err) {
+        statusEl.style.color = '#ef4444';
+        statusEl.textContent = '❌ Gagal menyimpan: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💾 Simpan ke Google Sheets';
+      }
+    }
+
+    async function muatRekap(mode) {
+      const statusEl = document.getElementById('statusMsg');
+      if (!SCRIPT_URL.startsWith('http')) {
+        statusEl.textContent = '⚠️ Isi dulu SCRIPT_URL dengan link /exec Apps Script Anda.';
+        return;
+      }
+      statusEl.style.color = '#94a3b8';
+      statusEl.textContent = '⏳ Mengambil rekap dari Google Sheets...';
+
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=rekap&mode=${mode}`);
+        const data = await res.json();
+        if (data.status !== 'ok') throw new Error(data.message);
+
+        document.getElementById('rekapArea').style.display = 'grid';
+        document.getElementById('btnWA').style.display = 'block';
+        document.getElementById('rMasuk').textContent = rupiah(data.totalMasuk);
+        document.getElementById('rKeluar').textContent = rupiah(data.totalKeluar);
+        document.getElementById('rSaldo').textContent = rupiah(data.saldo);
+        document.getElementById('rJudul').textContent =
+          (mode === 'BULAN' ? `Sisa Saldo Bulan Ini (${data.tanggal})` : `Sisa Saldo Hari Ini (${data.tanggal})`) +
+          ` • ${data.jumlahTransaksi} transaksi`;
+
+        lastRekapText =
+          `📊 *LAPORAN EBY PLAYSTATION*\n` +
+          `Periode: ${mode === 'BULAN' ? 'Bulan ' : ''}${data.tanggal}\n` +
+          `Total Transaksi: ${data.jumlahTransaksi}\n\n` +
+          `🟢 Pemasukan: ${rupiah(data.totalMasuk)}\n` +
+          `🔴 Pengeluaran: ${rupiah(data.totalKeluar)}\n` +
+          `----------------------------\n` +
+          `💰 *Sisa Saldo: ${rupiah(data.saldo)}*`;
+
+        statusEl.textContent = '';
+      } catch (err) {
+        statusEl.style.color = '#ef4444';
+        statusEl.textContent = '❌ Gagal memuat rekap: ' + err.message;
+      }
+    }
+
+    function kirimKeWA() {
+      if (!lastRekapText) return;
+      const url = `https://wa.me/${WA_OWNER}?text=${encodeURIComponent(lastRekapText)}`;
+      window.open(url, '_blank');
+    }
+
+    renderQuickCats();
+  </script>
+</body>
+</html>
